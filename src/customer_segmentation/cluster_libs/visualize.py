@@ -197,15 +197,4 @@ class DataVisualizer:
             out.parent.mkdir(parents=True, exist_ok=True)
             plt.savefig(out, dpi=300, bbox_inches="tight")
         plt.show()
-
-def main() -> None:
-    a = DataVisualizer()
-
-if __name__ == "__main__":
-    pass
-
-
-    
-
-        
-        
+   
