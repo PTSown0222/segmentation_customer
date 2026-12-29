@@ -1,0 +1,31 @@
+============================================================
+CUSTOMER DATA PREPROCESSING REPORT
+============================================================
+Generated: 2026-12-29 13:11:01
+============================================================
+
+DATA OVERVIEW
+--------------------
+Total Records: 541,909
+Total Columns: 8
+Memory Usage: 165.52 MB
+
+MISSING VALUES ANALYSIS
+-------------------------
+InvoiceNo: 0 (0.0%)
+StockCode: 0 (0.0%)
+Description: 1454 (0.27%)
+Quantity: 0 (0.0%)
+InvoiceDate: 0 (0.0%)
+UnitPrice: 0 (0.0%)
+CustomerID: 135080 (24.93%)
+Country: 0 (0.0%)
+
+DUPLICATE RECORDS
+-----------------
+Duplicate Records: 5268 (0.97%)
+
+OUTLIER ANALYSIS
+----------------
+Quantity: 58619 outliers (10.82%)
+UnitPrice: 39627 outliers (7.31%)
