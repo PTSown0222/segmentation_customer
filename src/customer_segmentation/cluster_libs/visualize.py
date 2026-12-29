@@ -9,7 +9,6 @@ from customer_segmentation.constants import (
     CLUSTER_COLORS,
     SEQUENTIAL_CMAP as CMAP_SEQ,
 )
-
 class DataVisualizer:
     """Visualization methods for EDA in the customer segmentation pipeline."""
 
@@ -142,6 +141,61 @@ class DataVisualizer:
         axes[2].set_xlabel("Total Spend (GBP)")
 
         plt.tight_layout()
+        plt.show()
+    
+    def plot_3d_rfm(
+        self,
+        rfm_data: pd.DataFrame,
+        cluster_col: str | None = None,
+        save_path: str | None = None,
+    ) -> None:
+        """
+        Plot 3D scatter plot for RFM analysis.
+
+        Args:
+            rfm_data: RFM dataframe containing Recency, Frequency, Monetary columns.
+            cluster_col: Optional column name for cluster labels to color the points.
+            save_path: Optional path to save the figure.
+        """
+        df = rfm_data[rfm_data["Monetary"] < rfm_data["Monetary"].quantile(0.99)]
+
+        fig = plt.figure(figsize=(10, 8))
+        ax = fig.add_subplot(111, projection="3d")
+
+        if cluster_col and cluster_col in df.columns:
+            labels = sorted(df[cluster_col].dropna().unique())
+            for i, label in enumerate(labels):
+                subset = df[df[cluster_col] == label]
+                ax.scatter(
+                    subset["Recency"],
+                    subset["Frequency"],
+                    subset["Monetary"],
+                    color=CLUSTER_COLORS[i % len(CLUSTER_COLORS)],
+                    label=str(label),
+                    s=20,
+                    alpha=0.6,
+                )
+            ax.legend(title=cluster_col)
+        else:
+            ax.scatter(
+                df["Recency"],
+                df["Frequency"],
+                df["Monetary"],
+                color=ACCENT_BLUE,
+                s=20,
+                alpha=0.6,
+            )
+
+        ax.set_title("3D RFM Analysis")
+        ax.set_xlabel("Recency (Days)")
+        ax.set_ylabel("Frequency (Transactions)")
+        ax.set_zlabel("Monetary (GBP)")
+
+        plt.tight_layout()
+        if save_path:
+            out = Path(save_path)
+            out.parent.mkdir(parents=True, exist_ok=True)
+            plt.savefig(out, dpi=300, bbox_inches="tight")
         plt.show()
 
 def main() -> None:

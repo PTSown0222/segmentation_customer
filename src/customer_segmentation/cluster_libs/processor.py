@@ -37,7 +37,7 @@ import pandas as pd
 
 warnings.filterwarnings("ignore")
 
-# Tạo thư mục logs/ trước để không lỗi FileNotFoundError
+# create logs
 Path("logs").mkdir(parents=True, exist_ok=True)
 logging.basicConfig(
     level=logging.INFO,
