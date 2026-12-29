@@ -1,14 +1,14 @@
-"""Sandboxed artefact paths for notebook runs.
+"""Sandboxed artifact paths for notebook runs.
 
-Mọi thao tác đọc/ghi CSV hoặc model trong notebooks 01-04 đều đi qua hai helper này:
+All CSV and model read/write operations in notebooks 01-04 go through these two helpers:
 
-    rpath(rel)  -> ĐỌC : file trong sandbox nếu tồn tại, ngược lại đọc file canonical
-    wpath(rel)  -> GHI : chỉ ghi vào sandbox (không bao giờ ghi đè canonical)
+    rpath(rel)  -> READ : returns the sandboxed file if it exists, otherwise the canonical file
+    wpath(rel)  -> WRITE: writes exclusively to the sandbox (never overwrites canonical files)
 
-``rel`` là đường dẫn tương đối từ data root, ví dụ ``"processed/customer_features_scaled.csv"``.
-Raw input trong ``data/raw/`` được đọc trực tiếp, không sandboxed.
+``rel`` is the path relative to the data root, e.g., ``"processed/customer_features_scaled.csv"``.
+Raw inputs in ``data/raw/`` are read directly and are not sandboxed.
 
-Escape hatch: set ``SEG_CANONICAL_WRITE=1`` để ``wpath()`` ghi vào canonical tree.
+Escape hatch: set ``SEG_CANONICAL_WRITE=1`` to allow ``wpath()`` to write to the canonical tree.
 """
 
 from __future__ import annotations
