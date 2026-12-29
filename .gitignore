@@ -13,3 +13,4 @@ wheels/
 logs/
 data/
 models/
+.pytest_cache
