@@ -29,6 +29,7 @@ Python Usage:
 import logging
 import warnings
 from pathlib import Path
+from datetime import datetime
 import argparse
 
 import numpy as np
@@ -207,36 +208,83 @@ class CustomerDataProcess:
         self.df_uk["DayOfWeek"] = self.df_uk["InvoiceDate"].dt.dayofweek
         self.df_uk["HourOfDay"] = self.df_uk["InvoiceDate"].dt.hour
 
-    def save_cleaned_data(self, output_dir: str = "data/processed") -> str:
-        """Save cleaned dataset to specified directory."""
+    def save_cleaned_data(
+        self,
+        output_dir: str = "data/processed",
+        filename: str = "cleaned_uk_data",
+        file_format: str = "csv",
+    ) -> str:
+        """Save cleaned dataset (self.df_uk) as csv, excel, or parquet."""
         if self.df_uk is None:
-            raise ValueError("No cleaned data available. Populate self.df_uk before saving.")
+            raise ValueError("No cleaned data available. Run clean_data() first.")
+
+        fmt = file_format.lower()
+        ext_map = {"csv": ".csv", "excel": ".xlsx", "xlsx": ".xlsx", "parquet": ".parquet"}
+        if fmt not in ext_map:
+            raise ValueError(f"Unsupported file_format: {file_format}")
 
         out_dir = Path(output_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
-        out_file = out_dir / "cleaned_uk_data.csv"
-        self.df_uk.to_csv(out_file, index=False)
+        out_file = out_dir / f"{filename}{ext_map[fmt]}"
+
+        if fmt == "csv":
+            self.df_uk.to_csv(out_file, index=False)
+        elif fmt in ("excel", "xlsx"):
+            self.df_uk.to_excel(out_file, index=False)
+        elif fmt == "parquet":
+            self.df_uk.to_parquet(out_file, index=False)
+
         logger.info("Cleaned data saved: %s", out_file)
         return str(out_file)
     
-    def save_processed_data(self, output_path, file_format= "csv"):
-        """Save processed data to file"""
-        if self.processed_data is None:
-            logging.error("No processed data to save")
-            return False
-        try:
-            if file_format.lower() == "csv":
-                self.processed_data.to_csv(output_path, index=False)
-            elif file_format.lower() == "excel":
-                self.processed_data.to_excel(output_path, index=False)
-            elif file_format.lower() == "parquet":
-                self.processed_data.to_parquet(output_path, index=False)
-            
-            logging.info(f"Processed data saved to {output_path}")
-            return True  
-        except Exception as e:
-            logging.error(f"Error saving processed data: {str(e)}")
-            return False
+    def generate_preprocessing_report(
+        self, output_path: str = "reports/preprocessing_report.txt"
+    ) -> str | None:
+        """Generate comprehensive preprocessing report."""
+        if not self.data_quality_report:
+            logger.error("No quality assessment available. Run perform_data_quality_assessment() first.")
+            return None
+
+        out = Path(output_path)
+        out.parent.mkdir(parents=True, exist_ok=True)
+
+        with open(out, "w", encoding="utf-8") as f:
+            f.write("=" * 60 + "\n")
+            f.write("CUSTOMER DATA PREPROCESSING REPORT\n")
+            f.write("=" * 60 + "\n")
+            f.write(f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n")
+            f.write("=" * 60 + "\n\n")
+
+            # Data overview
+            f.write("DATA OVERVIEW\n")
+            f.write("-" * 20 + "\n")
+            f.write(f"Total Records: {self.data_quality_report['total_records']:,}\n")
+            f.write(f"Total Columns: {self.data_quality_report['total_columns']}\n")
+            f.write(f"Memory Usage: {self.data_quality_report['memory_usage'] / 1024 / 1024:.2f} MB\n\n")
+
+            # Missing values
+            f.write("MISSING VALUES ANALYSIS\n")
+            f.write("-" * 25 + "\n")
+            for column, info in self.data_quality_report["missing_values"].items():
+                f.write(f"{column}: {info['missing_count']} ({info['missing_percentage']}%)\n")
+            f.write("\n")
+
+            # Duplicates
+            f.write("DUPLICATE RECORDS\n")
+            f.write("-" * 17 + "\n")
+            f.write(
+                f"Duplicate Records: {self.data_quality_report['duplicate_records']} "
+                f"({self.data_quality_report['duplicate_percentage']}%)\n\n"
+            )
+
+            # Outliers
+            f.write("OUTLIER ANALYSIS\n")
+            f.write("-" * 16 + "\n")
+            for column, info in self.data_quality_report["outliers"].items():
+                f.write(f"{column}: {info['outlier_count']} outliers ({info['outlier_percentage']}%)\n")
+
+        logger.info("Preprocessing report saved to %s", out)
+        return str(out)
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
@@ -274,20 +322,32 @@ def parse_args() -> argparse.Namespace:
     )
     return parser.parse_args()
 
-if __name__ == "__main__":
+def main() -> None:
+    """CLI entrypoint for loading, profiling, cleaning, and saving Online Retail data."""
     args = parse_args()
 
     processor = CustomerDataProcess()
+
+    # 1. Load raw data
     data = processor.load_raw_data(args.input, file_type=args.file_type)
     logger.info("Columns: %s", list(data.columns))
 
+    # 2. Optional: export raw CSV cache
     if args.out_csv:
         processor.convert_to_csv(args.out_csv)
 
+    # 3. Optional: quality assessment & text report
     if not args.skip_report:
-        report = processor.perform_data_quality_assessment()
-        logger.info("Quality report: %s", report)
+        processor.perform_data_quality_assessment()
+        processor.generate_preprocessing_report()
 
+    # 4. Clean, add time features, and save
     processor.clean_data()
     processor.create_time_features()
-    processor.save_cleaned_data(args.output_dir)
+    out_file = processor.save_cleaned_data(args.output_dir)
+
+    logger.info("Pipeline completed successfully. Output: %s", out_file)
+
+
+if __name__ == "__main__":
+    main()
